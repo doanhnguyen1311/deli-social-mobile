@@ -1,0 +1,1 @@
+const String BASE_API = 'https://com.delisocial.id.vn/api';
