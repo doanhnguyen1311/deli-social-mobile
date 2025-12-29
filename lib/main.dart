@@ -2,6 +2,7 @@ import 'package:deli_social_mobile/pages/dashboard/dashboard.dart';
 import 'package:deli_social_mobile/pages/layout/appLayout.dart';
 import 'package:deli_social_mobile/pages/login/login.dart';
 import 'package:deli_social_mobile/pages/profile/profile.dart';
+import 'package:deli_social_mobile/pages/setting/setting.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -16,14 +17,15 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       scrollBehavior: const MaterialScrollBehavior().copyWith(
-        scrollbars: false
+        scrollbars: false,
       ),
       initialRoute: '/',
       routes: {
         '/': (context) => LoginPage(),
         "/home": (context) => AppLayout(child: Dashboard()),
         "/profile": (context) => AppLayout(child: Profile()),
-      }
+        "/settings": (context) => AppLayout(child: Settings()),
+      },
     );
   }
 }

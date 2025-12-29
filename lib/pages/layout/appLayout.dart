@@ -1,6 +1,7 @@
 import 'package:deli_social_mobile/api/appRoute.dart';
 import 'package:deli_social_mobile/pages/dashboard/listFriend/listFriend.dart';
 import 'package:deli_social_mobile/pages/profile/profile.dart';
+import 'package:deli_social_mobile/pages/setting/setting.dart';
 import 'package:flutter/material.dart';
 
 class AppLayout extends StatefulWidget {
@@ -17,6 +18,7 @@ class _AppLayoutState extends State<AppLayout> {
     const Center(child: Text("Bạn bè content")),
     ListFriend(),
     Profile(), // Trang hồ sơ của bạn
+    Settings(),
   ];
 
   int _selectedIndex = 0;
@@ -43,7 +45,10 @@ class _AppLayoutState extends State<AppLayout> {
               height: 45,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color.fromARGB(255, 230, 80, 185), Color.fromARGB(255, 212, 180, 241)],
+                  colors: [
+                    Color.fromARGB(255, 230, 80, 185),
+                    Color.fromARGB(255, 212, 180, 241),
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -117,10 +122,6 @@ class _AppLayoutState extends State<AppLayout> {
                 ),
               ),
             ],
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings_rounded, color: Colors.white),
-            onPressed: () {},
           ),
         ],
       ),
@@ -198,6 +199,12 @@ class _AppLayoutState extends State<AppLayout> {
                 _selectedIndex == 3 ? Icons.person : Icons.person_outlined,
               ),
               label: 'Hồ sơ',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(
+                _selectedIndex == 4 ? Icons.settings : Icons.settings_outlined,
+              ),
+              label: 'Cài đặt',
             ),
           ],
         ),
