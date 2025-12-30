@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="deli_social_mobile"
+        android:label="Deli Social"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

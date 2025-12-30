@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'dart:ui';
 import 'package:deli_social_mobile/api/dashboard/dashboard-api.dart';
 import 'package:deli_social_mobile/model/User.dart';
+import 'package:deli_social_mobile/pages/layout/change-avatar.dart';
 import 'package:flutter/material.dart';
 
 class Profile extends StatefulWidget {
+  const Profile({super.key});
+
   @override
   State<StatefulWidget> createState() => _ProfileState();
 }
@@ -11,6 +15,14 @@ class Profile extends StatefulWidget {
 class _ProfileState extends State<Profile> {
   User? user;
   bool isLoading = true;
+  String? avatar;
+
+  final Color _glowColor = const Color.fromARGB(255, 117, 63, 124)
+      .withValues(alpha: 0.4);
+  final Color _borderColor = const Color.fromARGB(255, 216, 235, 44)
+      .withValues(alpha: 0.4);
+  final Color _textColorLt = Colors.white.withValues(alpha: 0.9);
+  final Color _iconColor = Colors.white.withValues(alpha: 0.7);
 
   @override
   void initState() {
@@ -20,140 +32,219 @@ class _ProfileState extends State<Profile> {
 
   Future<void> _loadUserInfo() async {
     final result = await DashboardService.getInfo();
-
     if (!mounted) return;
 
     if (result.success) {
+      user = result.data;
+      if ((user?.profile.avatarUrl ?? "").isNotEmpty) {
+        final imageResult = await DashboardService.getImageById(
+          user!.profile.avatarUrl!,
+        );
+        if (imageResult.success && imageResult.data.isNotEmpty) {
+          avatar = imageResult.data;
+        }
+      }
       setState(() {
-        user = result.data;
         isLoading = false;
       });
     } else {
-      setState(() {
-        isLoading = false;
-      });
+      setState(() => isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
+    }
+  }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(result.message)));
+  Future<void> _navigateToChangeAvatar() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ChangeAvatarPage(),
+      ),
+    );
+
+    if (result == true && mounted) {
+      setState(() {
+        isLoading = true;
+        avatar = null;
+      });
+      await _loadUserInfo();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const double avatarRadius = 55;
+    const double avatarRadius = 60;
+    const double topMargin = avatarRadius + 20;
+
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final String fullName = user?.profile.fullName ?? 'User DeliSocial';
+    final String bio = user?.profile.bio ??
+        "Share your story with meaningful content";
+    final String location =
+        "${user?.province.name ?? "City"}, Vietnam";
+    final String websitePlaceholder =
+        user?.profile.website ?? "https://com.delisocial.id.vn";
 
     return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(25),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(top: avatarRadius),
-                  padding: const EdgeInsets.fromLTRB(
-                    20,
-                    avatarRadius + 20,
-                    20,
-                    30,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color.fromARGB(35, 196, 169, 169),
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: (0.3)),
-                      width: 1,
+      child: SingleChildScrollView(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.topCenter,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(30),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                  child: Container(
+                    width: double.infinity,
+                    margin: EdgeInsets.only(top: avatarRadius),
+                    padding: EdgeInsets.fromLTRB(
+                      25,
+                      topMargin + 10,
+                      25,
+                      30,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: (0.3)),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        user?.profile.fullName ?? 'DeliSocial User',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: _borderColor, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _glowColor.withValues(alpha: 0.2),
+                          blurRadius: 20,
+                          spreadRadius: 2,
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        user?.profile.bio ?? "Người hướng nội",
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: (0.8)),
-                          fontSize: 14,
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          fullName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 30),
-                      _buildThemeToggle(),
-                    ],
+                        const SizedBox(height: 20),
+                        _buildDetailRow(
+                          Icons.menu_book_rounded,
+                          "Bio",
+                          bio,
+                        ),
+                        _buildDetailRow(
+                          Icons.location_on,
+                          "Location",
+                          location,
+                        ),
+                        _buildDetailRow(
+                          Icons.link_rounded,
+                          "Website",
+                          websitePlaceholder,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: 0,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [Color(0xFFDC143C), Color(0xFFFFD700)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: CircleAvatar(
-                  radius: avatarRadius,
-                  backgroundColor: Colors.grey[900],
-                  backgroundImage: const AssetImage('assets/images/avatar.png'),
+              Positioned(
+                top: 0,
+                child: Stack(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _borderColor, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _glowColor.withValues(alpha: 0.5),
+                            blurRadius: 15,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: CircleAvatar(
+                        radius: avatarRadius,
+                        backgroundColor: Colors.grey[900],
+                        backgroundImage:
+                            (avatar != null && avatar!.startsWith("http"))
+                                ? NetworkImage(avatar!)
+                                : const AssetImage(
+                                    "assets/image/avatar-default.png",
+                                  ) as ImageProvider,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 2,
+                      right: 4,
+                      child: GestureDetector(
+                        onTap: _navigateToChangeAvatar,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.black.withValues(alpha: 0.6),
+                            border: Border.all(color: _borderColor),
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildThemeToggle() {
-    return Container(
-      width: 200,
-      height: 45,
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: (0.3)),
-        borderRadius: BorderRadius.circular(25),
-      ),
+  Widget _buildDetailRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Icon(icon, color: _iconColor, size: 22),
+          const SizedBox(width: 15),
           Expanded(
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFFDC143C),
-                borderRadius: BorderRadius.circular(25),
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  color: _textColorLt,
+                  fontSize: 15,
+                  height: 1.4,
+                ),
+                children: [
+                  TextSpan(
+                    text: "$label: ",
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  TextSpan(
+                    text: value,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
               ),
-              child: const Text("Sáng", style: TextStyle(color: Colors.white)),
-            ),
-          ),
-          Expanded(
-            child: Container(
-              alignment: Alignment.center,
-              child: const Text("Tối", style: TextStyle(color: Colors.white54)),
             ),
           ),
         ],

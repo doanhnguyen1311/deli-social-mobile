@@ -18,8 +18,6 @@ class _DashboardState extends State<Dashboard> {
     super.initState();
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return isLoading
@@ -28,9 +26,7 @@ class _DashboardState extends State<Dashboard> {
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: ListFriend())
-              ],
+              children: [Expanded(child: ListFriend())],
             ),
           );
   }
