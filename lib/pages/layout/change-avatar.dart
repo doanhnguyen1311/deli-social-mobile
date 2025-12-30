@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:deli_social_mobile/api/dashboard/dashboard-api.dart';
+import 'package:deli_social_mobile/service/dashboard/dashboard-service.dart';
 
 class ChangeAvatarPage extends StatefulWidget {
   const ChangeAvatarPage({super.key});

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:deli_social_mobile/api/response/APIResponse.dart';
+import 'package:deli_social_mobile/dto/response/APIResponse.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:deli_social_mobile/api/baseAPI.dart';

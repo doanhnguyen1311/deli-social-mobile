@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:deli_social_mobile/api/baseAPI.dart';
-import 'package:deli_social_mobile/api/response/APIResponse.dart';
+import 'package:deli_social_mobile/dto/response/APIResponse.dart';
 import 'package:deli_social_mobile/model/User.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:http/http.dart' as http;

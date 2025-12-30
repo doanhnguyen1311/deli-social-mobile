@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:deli_social_mobile/api/baseAPI.dart';
-import 'package:deli_social_mobile/api/response/APIResponse.dart';
+import 'package:deli_social_mobile/dto/response/APIResponse.dart';
 import 'package:deli_social_mobile/model/Friend/Friend.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;

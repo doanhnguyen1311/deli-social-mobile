@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:ui';
-import 'package:deli_social_mobile/api/dashboard/dashboard-api.dart';
+import 'package:deli_social_mobile/service/dashboard/dashboard-service.dart';
 import 'package:deli_social_mobile/model/User.dart';
 import 'package:deli_social_mobile/pages/layout/change-avatar.dart';
 import 'package:flutter/material.dart';

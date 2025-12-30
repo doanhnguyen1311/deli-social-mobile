@@ -1,4 +1,4 @@
-import 'package:deli_social_mobile/api/friend-api/FriendService.dart';
+import 'package:deli_social_mobile/service/friend-api/friend-service.dart';
 import 'package:deli_social_mobile/model/Friend/Friend.dart';
 import 'package:flutter/material.dart';
 

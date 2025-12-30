@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:deli_social_mobile/api/auth/auth.dart';
+import 'package:deli_social_mobile/service/auth/auth-service.dart';
 import 'package:flutter/material.dart';
 
 void main() {

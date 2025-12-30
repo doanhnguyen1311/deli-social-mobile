@@ -1,4 +1,4 @@
-import 'package:deli_social_mobile/api/dashboard/dashboard-api.dart';
+import 'package:deli_social_mobile/service/dashboard/dashboard-service.dart';
 import 'package:deli_social_mobile/pages/dashboard/listFriend/listFriend.dart';
 import 'package:deli_social_mobile/pages/profile/profile.dart';
 import 'package:flutter/material.dart';
