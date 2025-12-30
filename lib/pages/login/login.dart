@@ -2,12 +2,6 @@ import 'dart:ui';
 import 'package:deli_social_mobile/service/auth/auth-service.dart';
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(
-    const MaterialApp(debugShowCheckedModeBanner: false, home: LoginPage()),
-  );
-}
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
