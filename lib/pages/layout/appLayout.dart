@@ -1,5 +1,6 @@
 import 'package:deli_social_mobile/api/appRoute.dart';
 import 'package:deli_social_mobile/pages/dashboard/listFriend/listFriend.dart';
+import 'package:deli_social_mobile/pages/friend/friend.dart';
 import 'package:deli_social_mobile/pages/profile/profile.dart';
 import 'package:deli_social_mobile/pages/setting/setting.dart';
 import 'package:flutter/material.dart';
@@ -15,8 +16,9 @@ class AppLayout extends StatefulWidget {
 class _AppLayoutState extends State<AppLayout> {
   final List<Widget> _pages = [
     const Center(child: Text("Trang chủ content")), // Hoặc HomePage()
-    const Center(child: Text("Bạn bè content")),
-    ListFriend(),
+    FriendsScreen(),
+    // ListFriend(),
+    Profile(),
     Profile(), // Trang hồ sơ của bạn
     Settings(),
   ];

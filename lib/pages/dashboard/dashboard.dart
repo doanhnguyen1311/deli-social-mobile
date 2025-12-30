@@ -1,5 +1,6 @@
 import 'package:deli_social_mobile/api/dashboard/dashboard-api.dart';
 import 'package:deli_social_mobile/pages/dashboard/listFriend/listFriend.dart';
+import 'package:deli_social_mobile/pages/profile/profile.dart';
 import 'package:flutter/material.dart';
 
 class Dashboard extends StatefulWidget {
@@ -26,7 +27,7 @@ class _DashboardState extends State<Dashboard> {
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Expanded(child: ListFriend())],
+              children: [Expanded(child: Profile())],
             ),
           );
   }
