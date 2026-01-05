@@ -18,10 +18,10 @@ class _FriendsScreenState extends State<FriendsScreen> {
   // --- Trạng thái cho Gợi ý kết bạn (Suggestions) ---
   List<Friend> _suggestions = [];
   bool _isSuggestionsLoading = true;
-  
+
   // --- Theo dõi các user đã gửi lời mời ---
   Set<String> _sentRequestIds = {};
-  
+
   // --- Theo dõi số bạn chung cho mỗi suggestion ---
   Map<String, int> _mutualFriendsCount = {};
 
@@ -71,7 +71,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
         setState(() {
           _suggestions = apiResponse.data ?? [];
         });
-        
+
         // Load số bạn chung cho mỗi suggestion
         _loadMutualFriendsCount();
       }
@@ -91,7 +91,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
     for (var suggestion in _suggestions) {
       if (suggestion.id != null) {
         try {
-          final response = await FriendService.getMutualFriendsCount(suggestion.id!);
+          final response = await FriendService.getMutualFriendsCount(
+            suggestion.id!,
+          );
           if (mounted && response.success) {
             setState(() {
               _mutualFriendsCount[suggestion.id!] = response.data ?? 0;
@@ -107,7 +109,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   // --- Hàm gửi lời mời kết bạn ---
   Future<void> _sendFriendRequest(Friend friend) async {
     if (friend.id == null) return;
-    
+
     // Hiển thị loading
     setState(() {
       _sentRequestIds.add(friend.id!);
@@ -115,7 +117,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
     try {
       final response = await FriendService.sendFriendRequest(friend.id!);
-      
+
       if (!mounted) return;
 
       if (response.success) {
@@ -127,17 +129,17 @@ class _FriendsScreenState extends State<FriendsScreen> {
             duration: const Duration(seconds: 2),
           ),
         );
-        
+
         // Giữ trạng thái đã gửi (không xóa khỏi _sentRequestIds)
       } else {
         // Thất bại - xóa khỏi danh sách đã gửi
         setState(() {
           _sentRequestIds.remove(friend.id);
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(response.message ?? "Không thể gửi lời mời kết bạn"),
+            content: Text(response.message),
             backgroundColor: Colors.redAccent,
             duration: const Duration(seconds: 3),
           ),
@@ -145,16 +147,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      
+
       setState(() {
         _sentRequestIds.remove(friend.id);
       });
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Lỗi: $e"),
-          backgroundColor: Colors.redAccent,
-        ),
+        SnackBar(content: Text("Lỗi: $e"), backgroundColor: Colors.redAccent),
       );
     }
   }
@@ -169,10 +168,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           child: RefreshIndicator(
             color: Colors.pinkAccent,
             onRefresh: () async {
-              await Future.wait([
-                _loadFriendsData(),
-                _loadSuggestionsData(),
-              ]);
+              await Future.wait([_loadFriendsData(), _loadSuggestionsData()]);
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -182,7 +178,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 20),
-                    
+
                     // --- Tiêu đề chính ---
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -297,26 +293,16 @@ class _FriendsScreenState extends State<FriendsScreen> {
           padding: const EdgeInsets.all(32),
           child: Column(
             children: [
-              Icon(
-                Icons.people_outline,
-                size: 64,
-                color: Colors.grey.shade600,
-              ),
+              Icon(Icons.people_outline, size: 64, color: Colors.grey.shade600),
               const SizedBox(height: 16),
               Text(
                 "Chưa có bạn bè nào",
-                style: TextStyle(
-                  color: Colors.grey.shade400,
-                  fontSize: 16,
-                ),
+                style: TextStyle(color: Colors.grey.shade400, fontSize: 16),
               ),
               const SizedBox(height: 8),
               Text(
                 "Hãy thêm bạn bè từ gợi ý bên dưới",
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -356,18 +342,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
           padding: const EdgeInsets.all(32),
           child: Column(
             children: [
-              Icon(
-                Icons.person_search,
-                size: 64,
-                color: Colors.grey.shade600,
-              ),
+              Icon(Icons.person_search, size: 64, color: Colors.grey.shade600),
               const SizedBox(height: 16),
               Text(
                 "Hiện chưa có gợi ý nào",
-                style: TextStyle(
-                  color: Colors.grey.shade400,
-                  fontSize: 16,
-                ),
+                style: TextStyle(color: Colors.grey.shade400, fontSize: 16),
               ),
             ],
           ),
@@ -384,7 +363,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
         final suggestion = _suggestions[index];
         final isSent = _sentRequestIds.contains(suggestion.id);
         final mutualCount = _mutualFriendsCount[suggestion.id];
-        
+
         return SuggestionListItem(
           friend: suggestion,
           mutualFriendsCount: mutualCount,
@@ -433,7 +412,7 @@ class FriendListItem extends StatelessWidget {
             radius: 24,
             backgroundColor: Colors.pinkAccent.withOpacity(0.2),
             child: Text(
-              _getInitials(friend.name),
+              _getInitials(friend!.name!),
               style: const TextStyle(
                 color: Colors.pinkAccent,
                 fontWeight: FontWeight.bold,
@@ -447,7 +426,7 @@ class FriendListItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  friend.name,
+                  friend!.name!,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -512,7 +491,7 @@ class SuggestionListItem extends StatelessWidget {
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isSent 
+          color: isSent
               ? Colors.green.withOpacity(0.3)
               : Colors.white.withOpacity(0.05),
         ),
@@ -524,7 +503,7 @@ class SuggestionListItem extends StatelessWidget {
             radius: 26,
             backgroundColor: Colors.blueAccent.withOpacity(0.2),
             child: Text(
-              _getInitials(friend.name),
+              _getInitials(friend!.name!),
               style: const TextStyle(
                 color: Colors.blueAccent,
                 fontWeight: FontWeight.bold,
@@ -540,7 +519,7 @@ class SuggestionListItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  friend.name,
+                  friend!.name!,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -554,11 +533,7 @@ class SuggestionListItem extends StatelessWidget {
                 if (mutualFriendsCount != null && mutualFriendsCount! > 0)
                   Row(
                     children: [
-                      Icon(
-                        Icons.people,
-                        size: 14,
-                        color: Colors.grey.shade500,
-                      ),
+                      Icon(Icons.people, size: 14, color: Colors.grey.shade500),
                       const SizedBox(width: 4),
                       Text(
                         "$mutualFriendsCount bạn chung",
@@ -582,10 +557,7 @@ class SuggestionListItem extends StatelessWidget {
                 else
                   Text(
                     "Gợi ý cho bạn",
-                    style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
                   ),
               ],
             ),

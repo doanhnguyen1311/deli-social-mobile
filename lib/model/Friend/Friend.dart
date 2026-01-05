@@ -1,15 +1,10 @@
 class Friend {
-  final String id;
-  final String name;
+  final String? id;
+  final String? name;
   final String? address;
   final String? avatar;
 
-  Friend({
-    required this.id,
-    required this.name,
-    this.address,
-    this.avatar,
-  });
+  Friend({this.id, this.name, this.address, this.avatar});
 
   // Đảm bảo đoạn code này tồn tại trong file class Friend
   // Dùng 'factory' (khuyên dùng) HOẶC 'static' đều được.

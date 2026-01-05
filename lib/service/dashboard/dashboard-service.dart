@@ -36,6 +36,8 @@ class DashboardService {
       final responseBody = jsonDecode(response.body);
       User user = User.fromJson(responseBody['data']);
 
+      await prefs.setString('userId', responseBody['data']['id']);
+
       return APIResponse(
         data: user,
         message: responseBody['message'] ?? '',

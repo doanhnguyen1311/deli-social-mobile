@@ -5,6 +5,7 @@ import 'package:deli_social_mobile/pages/friend/friend.dart';
 import 'package:deli_social_mobile/pages/profile/profile.dart';
 import 'package:deli_social_mobile/pages/setting/setting.dart';
 import 'package:flutter/material.dart';
+import 'dart:ui';
 
 class AppLayout extends StatefulWidget {
   final Widget child;
@@ -15,202 +16,137 @@ class AppLayout extends StatefulWidget {
 }
 
 class _AppLayoutState extends State<AppLayout> {
+  int _selectedIndex = 0;
+
+  final Color primaryColor = const Color(0xFF8224E3);
+
   final List<Widget> _pages = [
-    Dashboard(), // Hoặc HomePage()
+    Dashboard(),
     FriendsScreen(),
-    // ListFriend(),
+    ListChatMessages(),
     Profile(),
-    Profile(), // Trang hồ sơ của bạn
     Settings(),
   ];
 
-  int _selectedIndex = 0;
+  final List<String> _titles = [
+    'DeliSocial',
+    'Bạn bè',
+    'Tin nhắn',
+    'Hồ sơ',
+    'Cài đặt',
+  ];
 
   void _onNavItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    setState(() => _selectedIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Cho phép ảnh nền tràn lên dưới AppBar
-      extendBodyBehindAppBar: true,
-      extendBody: true,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        title: Row(
-          children: [
-            Container(
-              width: 45,
-              height: 45,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color.fromARGB(255, 230, 80, 185),
-                    Color.fromARGB(255, 212, 180, 241),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.red.withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              // child: const Center(
-              //   child: Text(
-              //     "DS",
-              //     style: TextStyle(
-              //       color: Colors.white,
-              //       fontWeight: FontWeight.bold,
-              //       fontSize: 18,
-              //     ),
-              //   ),
-              // ),
-              child: Image.asset('assets/image/logo-deli.png'),
-            ),
-            const SizedBox(width: 12),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "DeliSocial",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                Text(
-                  "Chúc Mừng Năm Mới 🧧",
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ],
-            ),
-          ],
+    return Stack(
+      children: [
+        /// ===== BACKGROUND IMAGE =====
+        Positioned.fill(
+          child: Image.asset('assets/image/background.jpg', fit: BoxFit.cover),
         ),
-        actions: [
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(
-                  Icons.notifications_rounded,
-                  color: Colors.white,
-                ),
-                onPressed: () {},
+
+        /// ===== MAIN LAYOUT =====
+        Scaffold(
+          extendBody: true,
+          backgroundColor: Colors.transparent,
+
+          /// ================= HEADER =================
+          appBar: AppBar(
+            elevation: 0,
+            backgroundColor: Colors.transparent,
+            centerTitle: true,
+            title: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              decoration: BoxDecoration(
+                color: primaryColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(18),
               ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDC143C),
-                    shape: BoxShape.circle,
-                  ),
+              child: Text(
+                _titles[_selectedIndex],
+                style: TextStyle(
+                  color: primaryColor,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                 ),
+              ),
+            ),
+            leading: _selectedIndex != 0
+                ? IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    color: primaryColor,
+                    onPressed: () {
+                      setState(() => _selectedIndex = 0);
+                    },
+                  )
+                : null,
+            actions: [
+              _buildCircleIcon(Icons.notifications_rounded),
+              const SizedBox(width: 12),
+              _buildCircleIcon(Icons.settings_rounded),
+              const SizedBox(width: 12),
+            ],
+          ),
+
+          /// ================= BODY =================
+          body: SafeArea(
+            child: Stack(
+              children: [IndexedStack(index: _selectedIndex, children: _pages)],
+            ),
+          ),
+
+          /// ================= BOTTOM NAV =================
+          bottomNavigationBar: BottomNavigationBar(
+            currentIndex: _selectedIndex,
+            backgroundColor: Colors.transparent,
+            onTap: _onNavItemTapped,
+            type: BottomNavigationBarType.fixed,
+            selectedItemColor: primaryColor,
+            unselectedItemColor: Colors.grey,
+            selectedFontSize: 12,
+            unselectedFontSize: 12,
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home_rounded),
+                label: 'Trang chủ',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.people_rounded),
+                label: 'Bạn bè',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.chat_bubble_rounded),
+                label: 'Chat',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.person_rounded),
+                label: 'Hồ sơ',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.settings_rounded),
+                label: 'Cài đặt',
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
 
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/image/background.jpg'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(
-          child: IndexedStack(index: _selectedIndex, children: _pages),
-        ),
+  Widget _buildCircleIcon(IconData icon) {
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      decoration: BoxDecoration(
+        color: primaryColor.withValues(alpha: 0.15),
+        shape: BoxShape.circle,
       ),
-
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.transparent,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.transparent,
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _selectedIndex,
-          onTap: _onNavItemTapped,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          selectedItemColor: const Color.fromARGB(255, 221, 111, 99),
-          unselectedItemColor: const Color(0xFF999999),
-          selectedIconTheme: const IconThemeData(
-            color: Color.fromARGB(255, 176, 92, 109),
-            size: 28,
-          ),
-          unselectedIconTheme: const IconThemeData(
-            color: Color(0xFF999999),
-            size: 24,
-          ),
-          selectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 12,
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.w500,
-            fontSize: 12,
-          ),
-          items: [
-            BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 0 ? Icons.home : Icons.home_outlined,
-              ),
-              label: 'Trang chủ',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 1 ? Icons.people : Icons.people_outlined,
-              ),
-              label: 'Bạn bè',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 2 ? Icons.chat : Icons.chat_outlined,
-              ),
-              label: 'Tin nhắn',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 3 ? Icons.person : Icons.person_outlined,
-              ),
-              label: 'Hồ sơ',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                _selectedIndex == 4 ? Icons.settings : Icons.settings_outlined,
-              ),
-              label: 'Cài đặt',
-            ),
-          ],
-        ),
+      child: IconButton(
+        icon: Icon(icon),
+        color: primaryColor,
+        onPressed: () {},
       ),
     );
   }

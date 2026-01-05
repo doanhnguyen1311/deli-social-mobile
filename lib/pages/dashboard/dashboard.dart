@@ -157,10 +157,6 @@ class _DashboardState extends State<Dashboard> {
       decoration: BoxDecoration(
         color: Color.fromARGB(100, 56, 42, 75),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color.fromARGB(255, 216, 235, 44).withValues(alpha: 0.4),
-          width: 1,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -22,6 +22,7 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (context) => LoginPage(),
+        // "/": (context) => AppLayout(child: Dashboard()),
         "/home": (context) => AppLayout(child: Dashboard()),
         "/profile": (context) => AppLayout(child: Profile()),
         "/settings": (context) => AppLayout(child: Settings()),
