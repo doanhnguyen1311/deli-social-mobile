@@ -67,15 +67,15 @@ class AuthService {
   }
 
   /// Login với username/password
-  static Future<APIResponse<dynamic>> login(String username, String password) async {
+  static Future<APIResponse<dynamic>> login(
+    String username,
+    String password,
+  ) async {
     try {
       final response = await http.post(
         Uri.parse('$BASE_API/auth/login'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'username': username,
-          'password': password,
-        }),
+        body: jsonEncode({'username': username, 'password': password}),
       );
 
       if (response.statusCode != 200) {
@@ -98,6 +98,27 @@ class AuthService {
       if (responseBody['success'] == true) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('token', responseBody['data']['token']);
+        try {
+          final info = await http.get(
+            Uri.parse('$BASE_API/auth/my-info'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${responseBody['data']['token']}',
+            },
+          );
+          final infoBody = jsonDecode(utf8.decode(info.bodyBytes));
+          final user = infoBody['data'];
+          if (user is Map) {
+            await prefs.setString('userId', '${user['id'] ?? ''}');
+            final profile = user['profile'];
+            await prefs.setString(
+              'userName',
+              profile is Map && profile['fullName'] != null
+                  ? '${profile['fullName']}'
+                  : '${user['username'] ?? username}',
+            );
+          }
+        } catch (_) {}
       }
 
       return APIResponse(
@@ -129,5 +150,26 @@ class AuthService {
         success: false,
       );
     }
+  }
+
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+
+    try {
+      await http.post(
+        Uri.parse('$BASE_API/auth/logout'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      );
+    } catch (_) {
+      // Vẫn xóa session local để user thoát được khi backend/cookie logout không khả dụng trên mobile.
+    }
+
+    await prefs.remove('token');
+    await prefs.remove('userId');
+    await prefs.remove('userName');
   }
 }

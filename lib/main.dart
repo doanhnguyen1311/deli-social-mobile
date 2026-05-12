@@ -1,8 +1,15 @@
 import 'package:deli_social_mobile/pages/dashboard/dashboard.dart';
 import 'package:deli_social_mobile/pages/layout/appLayout.dart';
 import 'package:deli_social_mobile/pages/login/login.dart';
+import 'package:deli_social_mobile/pages/message/message.dart';
 import 'package:deli_social_mobile/pages/profile/profile.dart';
 import 'package:deli_social_mobile/pages/setting/setting.dart';
+import 'package:deli_social_mobile/pages/social/game_page.dart';
+import 'package:deli_social_mobile/pages/social/groups_page.dart';
+import 'package:deli_social_mobile/pages/social/notifications_page.dart';
+import 'package:deli_social_mobile/pages/social/people_page.dart';
+import 'package:deli_social_mobile/pages/social/tools_page.dart';
+import 'package:deli_social_mobile/pages/social/watch_page.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -23,8 +30,15 @@ class MyApp extends StatelessWidget {
       routes: {
         '/': (context) => LoginPage(),
         "/home": (context) => AppLayout(child: Dashboard()),
+        "/people": (context) => const AppLayout(child: PeoplePage()),
+        "/messages": (context) => const AppLayout(child: MessagesPage()),
+        "/groups": (context) => const AppLayout(child: GroupsPage()),
+        "/watch": (context) => const AppLayout(child: WatchPage()),
+        "/game": (context) => const AppLayout(child: GamePage()),
+        "/notifications": (context) => const AppLayout(child: NotificationsPage()),
         "/profile": (context) => AppLayout(child: Profile()),
         "/settings": (context) => AppLayout(child: Settings()),
+        "/tools": (context) => const AppLayout(child: ToolsPage()),
       },
     );
   }
