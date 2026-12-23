@@ -1,10 +1,22 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:deli_social_mobile/api/baseAPI.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+class SocialApiException implements Exception {
+  final String message;
+  final int statusCode;
+
+  const SocialApiException(this.message, this.statusCode);
+
+  @override
+  String toString() => message;
+}
+
 class SocialApi {
+  static const requestTimeout = Duration(seconds: 15);
   static Future<String?> token() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('token');
@@ -54,6 +66,9 @@ class SocialApi {
     return _send('DELETE', path, params: params);
   }
 
+  static Future<dynamic> deleteWithBody(String path, Object body) =>
+      _send('DELETE', path, body: body);
+
   static Future<dynamic> _send(
     String method,
     String path, {
@@ -66,25 +81,34 @@ class SocialApi {
 
     switch (method) {
       case 'POST':
-        response = await http.post(requestUri, headers: requestHeaders, body: _encode(body));
+        response = await http
+            .post(requestUri, headers: requestHeaders, body: _encode(body))
+            .timeout(requestTimeout);
         break;
       case 'PUT':
-        response = await http.put(requestUri, headers: requestHeaders, body: _encode(body));
+        response = await http
+            .put(requestUri, headers: requestHeaders, body: _encode(body))
+            .timeout(requestTimeout);
         break;
       case 'PATCH':
-        response = await http.patch(requestUri, headers: requestHeaders, body: _encode(body));
+        response = await http
+            .patch(requestUri, headers: requestHeaders, body: _encode(body))
+            .timeout(requestTimeout);
         break;
       case 'DELETE':
-        response = await http.delete(requestUri, headers: requestHeaders);
+        response = await http.delete(requestUri, headers: requestHeaders, body: _encode(body)).timeout(requestTimeout);
         break;
       default:
-        response = await http.get(requestUri, headers: requestHeaders);
+        response = await http.get(requestUri, headers: requestHeaders).timeout(requestTimeout);
     }
 
     final decoded = _decode(response);
     if (response.statusCode >= 400) {
       final message = decoded is Map ? decoded['message'] : response.reasonPhrase;
-      throw Exception(message ?? 'Request failed: ${response.statusCode}');
+      throw SocialApiException(
+        '${message ?? 'Request failed: ${response.statusCode}'}',
+        response.statusCode,
+      );
     }
     return decoded;
   }

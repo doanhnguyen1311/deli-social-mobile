@@ -14,6 +14,9 @@ class _PeoplePageState extends State<PeoplePage> {
   List<Map<String, dynamic>> _suggestions = [];
   List<Map<String, dynamic>> _results = [];
   bool _loading = true;
+  bool _searching = false;
+  String? _error;
+  final Set<String> _requestedIds = <String>{};
 
   @override
   void initState() {
@@ -28,7 +31,11 @@ class _PeoplePageState extends State<PeoplePage> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final decoded = await SocialApi.get('/relationship/suggestions');
       if (mounted) {
@@ -37,27 +44,51 @@ class _PeoplePageState extends State<PeoplePage> {
           _loading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = error.toString();
+        });
+      }
     }
   }
 
   Future<void> _search() async {
     final text = _query.text.trim();
     if (text.isEmpty) {
-      setState(() => _results = []);
+      if (mounted) setState(() => _results = []);
       return;
     }
-    final decoded = await SocialApi.get('/accounts/search-users', {'q': text, 'keyword': text});
-    setState(() => _results = SocialApi.list(decoded));
+    setState(() => _searching = true);
+    try {
+      final decoded = await SocialApi.get('/accounts/search-users', {'q': text, 'keyword': text});
+      if (mounted) setState(() => _results = SocialApi.list(decoded));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể tìm kiếm: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
   }
 
   Future<void> _request(String? id) async {
-    if (id == null || id.isEmpty) return;
-    await SocialApi.post('/relationship/request', params: {'toUserId': id});
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã gửi lời mời kết bạn')));
-    _load();
+    if (id == null || id.isEmpty || _requestedIds.contains(id)) return;
+    setState(() => _requestedIds.add(id));
+    try {
+      await SocialApi.post('/relationship/request', params: {'toUserId': id});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã gửi lời mời kết bạn')));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _requestedIds.remove(id));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể gửi lời mời: $error')),
+      );
+    }
   }
 
   @override
@@ -67,6 +98,22 @@ class _PeoplePageState extends State<PeoplePage> {
       backgroundColor: Colors.transparent,
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: Colors.pinkAccent))
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off, color: Colors.white70, size: 44),
+                        const SizedBox(height: 12),
+                        Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Tải lại')),
+                      ],
+                    ),
+                  ),
+                )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
@@ -88,7 +135,12 @@ class _PeoplePageState extends State<PeoplePage> {
                             ),
                           ),
                         ),
-                        IconButton(onPressed: _search, icon: const Icon(Icons.search, color: Colors.pinkAccent)),
+                        IconButton(
+                          onPressed: _searching ? null : _search,
+                          icon: _searching
+                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.search, color: Colors.pinkAccent),
+                        ),
                       ],
                     ),
                   ),
@@ -103,8 +155,10 @@ class _PeoplePageState extends State<PeoplePage> {
                             title: Text(displayName(item), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                             subtitle: Text('${item['username'] ?? item['email'] ?? item['address'] ?? item['province'] ?? ''}', style: const TextStyle(color: Colors.white60)),
                             trailing: FilledButton.tonal(
-                              onPressed: () => _request((item['id'] ?? item['userId'])?.toString()),
-                              child: const Text('Thêm'),
+                              onPressed: _requestedIds.contains((item['id'] ?? item['userId'])?.toString())
+                                  ? null
+                                  : () => _request((item['id'] ?? item['userId'])?.toString()),
+                              child: Text(_requestedIds.contains((item['id'] ?? item['userId'])?.toString()) ? 'Đã gửi' : 'Thêm'),
                             ),
                           ),
                         )),

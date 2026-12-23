@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui';
 import 'package:deli_social_mobile/service/dashboard/dashboard-service.dart';
 import 'package:deli_social_mobile/model/User.dart';
@@ -16,6 +15,7 @@ class _ProfileState extends State<Profile> {
   User? user;
   bool isLoading = true;
   String? avatar;
+  String? _error;
 
   final Color _glowColor = const Color.fromARGB(255, 117, 63, 124)
       .withValues(alpha: 0.4);
@@ -31,6 +31,12 @@ class _ProfileState extends State<Profile> {
   }
 
   Future<void> _loadUserInfo() async {
+    if (mounted) {
+      setState(() {
+        isLoading = true;
+        _error = null;
+      });
+    }
     final result = await DashboardService.getInfo();
     if (!mounted) return;
 
@@ -48,10 +54,10 @@ class _ProfileState extends State<Profile> {
         isLoading = false;
       });
     } else {
-      setState(() => isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
-      );
+      setState(() {
+        isLoading = false;
+        _error = result.message.isEmpty ? 'Không thể tải hồ sơ' : result.message;
+      });
     }
   }
 
@@ -79,6 +85,24 @@ class _ProfileState extends State<Profile> {
 
     if (isLoading) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null || user == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.person_off_outlined, color: Colors.white70, size: 48),
+              const SizedBox(height: 12),
+              Text(_error ?? 'Chưa có dữ liệu hồ sơ', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+              const SizedBox(height: 12),
+              FilledButton.icon(onPressed: _loadUserInfo, icon: const Icon(Icons.refresh), label: const Text('Tải lại')),
+            ],
+          ),
+        ),
+      );
     }
 
     final String fullName = user?.profile.fullName ?? 'User DeliSocial';

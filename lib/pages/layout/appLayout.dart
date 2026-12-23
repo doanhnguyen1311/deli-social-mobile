@@ -1,13 +1,11 @@
-import 'dart:convert';
-
+import 'package:deli_social_mobile/service/message/message-service.dart';
 import 'package:deli_social_mobile/pages/dashboard/dashboard.dart';
 import 'package:deli_social_mobile/pages/friend/friend.dart';
 import 'package:deli_social_mobile/pages/message/message.dart';
 import 'package:deli_social_mobile/pages/profile/profile.dart';
 import 'package:deli_social_mobile/pages/setting/setting.dart';
-import 'package:deli_social_mobile/pages/social/widgets.dart';
 import 'package:deli_social_mobile/service/auth/auth-service.dart';
-import 'package:deli_social_mobile/service/social/social_api.dart';
+import 'package:deli_social_mobile/service/notifications/push_notification_service.dart';
 import 'package:deli_social_mobile/pages/social/game_page.dart';
 import 'package:deli_social_mobile/pages/social/groups_page.dart';
 import 'package:deli_social_mobile/pages/social/notifications_page.dart';
@@ -15,10 +13,6 @@ import 'package:deli_social_mobile/pages/social/people_page.dart';
 import 'package:deli_social_mobile/pages/social/tools_page.dart';
 import 'package:deli_social_mobile/pages/social/watch_page.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:stomp_dart_client/stomp.dart';
-import 'package:stomp_dart_client/stomp_config.dart';
-import 'package:stomp_dart_client/stomp_frame.dart';
 
 class AppLayout extends StatefulWidget {
   final Widget child;
@@ -58,8 +52,6 @@ class _AppLayoutState extends State<AppLayout> {
   final List<int> _bottomPageIndexes = const [0, 2, 3, 4, 8];
 
   int _selectedIndex = 0;
-  StompClient? _notificationClient;
-  String? _currentUserId;
 
   void _onNavItemTapped(int index) {
     setState(() {
@@ -70,88 +62,62 @@ class _AppLayoutState extends State<AppLayout> {
   @override
   void initState() {
     super.initState();
-    _connectMessageNotifications();
+
+    PushNotificationService.instance.initialize(onTap: _handlePushRoute);
   }
 
-  @override
-  void dispose() {
-    _notificationClient?.deactivate();
-    super.dispose();
-  }
-
-  Future<void> _connectMessageNotifications() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-    _currentUserId = prefs.getString('userId');
-    if (token == null || _currentUserId == null || _currentUserId!.isEmpty) {
+  void _handlePushRoute(String route) {
+    if (!mounted) return;
+    final uri = Uri.tryParse(route);
+    if (uri == null) return;
+    if (uri.pathSegments.length >= 3 && uri.pathSegments[0] == 'messages') {
+      final isGroup = uri.pathSegments[1] == 'group';
+      final id = uri.pathSegments[2];
+      if (id.isEmpty || (!isGroup && uri.pathSegments[1] != 'private')) return;
+      setState(() => _selectedIndex = 3);
+      final title =
+          uri.queryParameters['title'] ?? (isGroup ? 'Nhóm' : 'Tin nhắn');
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              ChatThreadPage(title: title, id: id, isGroup: isGroup),
+        ),
+      );
       return;
     }
-
-    final wsUrl = SocialApi.uri('/ws')
-        .toString()
-        .replaceFirst('https://', 'wss://')
-        .replaceFirst('http://', 'ws://');
-
-    _notificationClient = StompClient(
-      config: StompConfig(
-        url: wsUrl,
-        stompConnectHeaders: {'Authorization': 'Bearer $token'},
-        webSocketConnectHeaders: {'Authorization': 'Bearer $token'},
-        onConnect: (StompFrame frame) async {
-          _notificationClient?.subscribe(
-            destination: '/topic/messages/$_currentUserId',
-            callback: _handleIncomingNotification,
-          );
-
-          try {
-            final groups = SocialApi.list(
-              await SocialApi.get('/api/messages/group-conversations'),
-            );
-            for (final group in groups) {
-              final groupId = group['groupId'] ?? group['id'];
-              if (groupId == null) continue;
-              _notificationClient?.subscribe(
-                destination: '/topic/group/$groupId',
-                callback: _handleIncomingNotification,
-              );
-            }
-          } catch (_) {}
-        },
-        onWebSocketError: (_) {},
-      ),
-    )..activate();
-  }
-
-  void _handleIncomingNotification(StompFrame frame) {
-    if (!mounted || frame.body == null) return;
-    final decoded = jsonDecode(frame.body!);
-    if (decoded is! Map) return;
-    final message = Map<String, dynamic>.from(decoded);
-    if (message['senderId']?.toString() == _currentUserId) return;
-
-    final sender = conversationTitle(message, _currentUserId);
-    final content = '${message['content'] ?? ''}'.trim();
-    final text = content.isEmpty ? 'Bạn có tin nhắn mới' : content;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF302342),
-        content: Text('$sender: $text'),
-        action: SnackBarAction(
-          label: 'Mở',
-          textColor: Colors.pinkAccent,
-          onPressed: () => _onNavItemTapped(3),
-        ),
-      ),
-    );
+    if (uri.path == '/messages') {
+      setState(() => _selectedIndex = 3);
+      return;
+    }
   }
 
   Future<void> _logout() async {
-    _notificationClient?.deactivate();
+    ChatService.disconnect();
+    await PushNotificationService.instance.unregister();
     await AuthService.logout();
     if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Đăng xuất?'),
+        content: const Text('Bạn muốn đăng xuất khỏi DeliSocial?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _logout();
   }
 
   @override
@@ -166,62 +132,37 @@ class _AppLayoutState extends State<AppLayout> {
         backgroundColor: Colors.transparent,
         title: Row(
           children: [
-            Container(
-              width: 45,
-              height: 45,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color.fromARGB(255, 230, 80, 185),
-                    Color.fromARGB(255, 212, 180, 241),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.red.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+            Image.asset('assets/image/logo-deli.png', width: 45, height: 45),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _titles[_selectedIndex],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const Text(
+                    "Mobile social workspace",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ],
               ),
-              // child: const Center(
-              //   child: Text(
-              //     "DS",
-              //     style: TextStyle(
-              //       color: Colors.white,
-              //       fontWeight: FontWeight.bold,
-              //       fontSize: 18,
-              //     ),
-              //   ),
-              // ),
-              child: Image.asset('assets/image/logo-deli.png'),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _titles[_selectedIndex],
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                Text(
-                  "Mobile social workspace",
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ],
             ),
           ],
         ),
@@ -250,6 +191,11 @@ class _AppLayoutState extends State<AppLayout> {
                   ),
                 ),
             ],
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+            onPressed: _confirmLogout,
+            tooltip: 'Đăng xuất',
           ),
         ],
       ),

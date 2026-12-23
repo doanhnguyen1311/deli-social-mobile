@@ -1,4 +1,5 @@
 import 'package:deli_social_mobile/pages/social/widgets.dart';
+import 'package:deli_social_mobile/pages/group_detail/group_detail_page.dart';
 import 'package:deli_social_mobile/service/social/social_api.dart';
 import 'package:flutter/material.dart';
 
@@ -9,11 +10,13 @@ class GroupsPage extends StatefulWidget {
   State<GroupsPage> createState() => _GroupsPageState();
 }
 
-class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateMixin {
+class _GroupsPageState extends State<GroupsPage>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   List<Map<String, dynamic>> _groups = [];
   List<Map<String, dynamic>> _myGroups = [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -28,7 +31,11 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    if (mounted)
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
     try {
       final res = await Future.wait([
         SocialApi.get('/groups/social'),
@@ -39,9 +46,14 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
         _groups = SocialApi.list(res[0]);
         _myGroups = SocialApi.list(res[1]);
         _loading = false;
+        _error = null;
       });
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } catch (error) {
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _error = error.toString().replaceFirst('Exception: ', '');
+        });
     }
   }
 
@@ -56,27 +68,44 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: name, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Tên nhóm')),
-            TextField(controller: description, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Mô tả')),
+            TextField(
+              controller: name,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(labelText: 'Tên nhóm'),
+            ),
+            TextField(
+              controller: description,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(labelText: 'Mô tả'),
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Tạo')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Tạo'),
+          ),
         ],
       ),
     );
     if (ok == true && name.text.trim().isNotEmpty) {
-      await SocialApi.post('/groups', body: {
-        'group': {
-          'name': name.text.trim(),
-          'description': description.text.trim(),
-          'type': 'SOCIAL',
-          'isPrivate': false,
-          'joinPolicy': 'OPEN',
+      await SocialApi.post(
+        '/groups',
+        body: {
+          'group': {
+            'name': name.text.trim(),
+            'description': description.text.trim(),
+            'type': 'SOCIAL',
+            'isPrivate': false,
+            'joinPolicy': 'OPEN',
+          },
+          'memberIds': [],
         },
-        'memberIds': [],
-      });
+      );
       _load();
     }
   }
@@ -87,66 +116,28 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
     if (group['joined'] == true) {
       await SocialApi.delete('/groups/leave/$id');
     } else {
-      await SocialApi.post('/groups/join', body: {
-        'groupId': id,
-        'reason': '',
-        'inviteType': 'LINK',
-        'inviterId': '',
-      });
+      await SocialApi.post(
+        '/groups/join',
+        body: {
+          'groupId': id,
+          'reason': '',
+          'inviteType': 'LINK',
+          'inviterId': '',
+        },
+      );
     }
     _load();
   }
 
   Future<void> _openGroup(Map<String, dynamic> group) async {
     final id = group['id'];
-    if (id == null) return;
-    final members = SocialApi.map(await SocialApi.get('/groups/$id/users'));
-    final pending = SocialApi.list(await SocialApi.get('/groups/all-pending/$id'));
-    if (!mounted) return;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF1B1427),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: ListView(
-          children: [
-            SectionTitle(title: '${group['name'] ?? 'Nhóm'}', icon: Icons.groups_rounded, trailing: '${group['memberCount'] ?? 0} thành viên'),
-            Text('${group['description'] ?? 'Không có mô tả'}', style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 16),
-            const SectionTitle(title: 'Thành viên', icon: Icons.people_outline),
-            ...members.entries.take(12).map((e) => ListTile(
-                  leading: CircleAvatar(child: Text(initials(e.key))),
-                  title: Text(e.key, style: const TextStyle(color: Colors.white)),
-                  subtitle: Text('${e.value}', style: const TextStyle(color: Colors.white54)),
-                )),
-            if (pending.isNotEmpty) const SectionTitle(title: 'Yêu cầu chờ duyệt', icon: Icons.pending_actions),
-            ...pending.map((item) => ListTile(
-                  title: Text(displayName(item), style: const TextStyle(color: Colors.white)),
-                  trailing: Wrap(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.check, color: Colors.greenAccent),
-                        onPressed: () async {
-                          await SocialApi.get('/groups/response-join/$id', {'targetUserId': '${item['id']}', 'response': 'accept'});
-                          if (mounted) Navigator.pop(context);
-                          _openGroup(group);
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: Colors.redAccent),
-                        onPressed: () async {
-                          await SocialApi.get('/groups/response-join/$id', {'targetUserId': '${item['id']}', 'response': 'reject'});
-                          if (mounted) Navigator.pop(context);
-                          _openGroup(group);
-                        },
-                      ),
-                    ],
-                  ),
-                )),
-          ],
-        ),
+    if (id == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => GroupDetailPage(groupId: '$id', initialGroup: group),
       ),
     );
+    if (mounted) _load();
   }
 
   @override
@@ -165,11 +156,18 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
             indicatorColor: Colors.pinkAccent,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white54,
-            tabs: const [Tab(text: 'Khám phá'), Tab(text: 'Nhóm của tôi')],
+            tabs: const [
+              Tab(text: 'Khám phá'),
+              Tab(text: 'Nhóm của tôi'),
+            ],
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: Colors.pinkAccent))
+                ? const Center(
+                    child: CircularProgressIndicator(color: Colors.pinkAccent),
+                  )
+                : _error != null
+                ? _GroupError(message: _error!, onRetry: _load)
                 : TabBarView(
                     controller: _tabs,
                     children: [_list(_groups), _list(_myGroups)],
@@ -181,7 +179,11 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
   }
 
   Widget _list(List<Map<String, dynamic>> groups) {
-    if (groups.isEmpty) return const EmptyState(message: 'Chưa có nhóm', icon: Icons.groups_outlined);
+    if (groups.isEmpty)
+      return const EmptyState(
+        message: 'Chưa có nhóm',
+        icon: Icons.groups_outlined,
+      );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.builder(
@@ -197,12 +199,27 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
                 backgroundColor: Colors.deepPurple,
                 child: Text(initials('${group['name'] ?? 'G'}')),
               ),
-              title: Text('${group['name'] ?? 'Nhóm'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-              subtitle: Text('${group['description'] ?? ''}\n${group['memberCount'] ?? 0} thành viên', style: const TextStyle(color: Colors.white60)),
+              title: Text(
+                '${group['name'] ?? 'Nhóm'}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                '${group['description'] ?? ''}\n${group['memberCount'] ?? 0} thành viên',
+                style: const TextStyle(color: Colors.white60),
+              ),
               isThreeLine: true,
               trailing: FilledButton.tonal(
                 onPressed: () => _toggleJoin(group),
-                child: Text(group['joined'] == true ? 'Rời' : group['pending'] == true ? 'Đã gửi' : 'Tham gia'),
+                child: Text(
+                  group['joined'] == true
+                      ? 'Rời'
+                      : group['pending'] == true
+                      ? 'Đã gửi'
+                      : 'Tham gia',
+                ),
               ),
             ),
           );
@@ -210,4 +227,35 @@ class _GroupsPageState extends State<GroupsPage> with SingleTickerProviderStateM
       ),
     );
   }
+}
+
+class _GroupError extends StatelessWidget {
+  final String message;
+  final Future<void> Function() onRetry;
+  const _GroupError({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.cloud_off_outlined, color: Colors.white54, size: 44),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white70),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Thử lại'),
+          ),
+        ],
+      ),
+    ),
+  );
 }

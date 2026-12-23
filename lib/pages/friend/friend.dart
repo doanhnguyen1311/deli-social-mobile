@@ -1,3 +1,4 @@
+import 'package:deli_social_mobile/pages/message/message.dart';
 import 'package:deli_social_mobile/service/friend-api/friend-service.dart';
 import 'package:deli_social_mobile/model/Friend/Friend.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   // --- Trạng thái cho Gợi ý kết bạn (Suggestions) ---
   List<Friend> _suggestions = [];
   bool _isSuggestionsLoading = true;
+  String? _suggestionsErrorMessage;
   
   // --- Theo dõi các user đã gửi lời mời ---
   Set<String> _sentRequestIds = {};
@@ -60,6 +62,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Future<void> _loadSuggestionsData() async {
     setState(() {
       _isSuggestionsLoading = true;
+      _suggestionsErrorMessage = null;
     });
 
     try {
@@ -74,9 +77,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
         
         // Load số bạn chung cho mỗi suggestion
         _loadMutualFriendsCount();
+      } else if (mounted) {
+        setState(() => _suggestionsErrorMessage = apiResponse.message);
       }
     } catch (e) {
-      print("Lỗi UI Suggestions: $e");
+      if (mounted) {
+        setState(() => _suggestionsErrorMessage = 'Không thể tải gợi ý: $e');
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -350,6 +357,23 @@ class _FriendsScreenState extends State<FriendsScreen> {
       );
     }
 
+    if (_suggestionsErrorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              const Icon(Icons.cloud_off, color: Colors.redAccent, size: 40),
+              const SizedBox(height: 8),
+              Text(_suggestionsErrorMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent)),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(onPressed: _loadSuggestionsData, icon: const Icon(Icons.refresh), label: const Text('Tải lại')),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (_suggestions.isEmpty) {
       return Center(
         child: Padding(
@@ -466,10 +490,15 @@ class FriendListItem extends StatelessWidget {
               ],
             ),
           ),
-          Icon(
-            Icons.check_circle,
-            color: Colors.green.withOpacity(0.7),
-            size: 20,
+          IconButton(
+            tooltip: 'Nhắn tin',
+            icon: const Icon(Icons.chat_bubble_outline, color: Colors.pinkAccent),
+            onPressed: friend.id.isEmpty ? null : () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ChatThreadPage(
+                title: friend.name, id: friend.id, isGroup: false,
+              )),
+            ),
           ),
         ],
       ),

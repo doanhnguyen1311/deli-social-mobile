@@ -193,7 +193,22 @@ class _DashboardState extends State<Dashboard> {
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: Colors.pinkAccent))
             : _error != null
-                ? ListView(children: [EmptyState(message: _error!, icon: Icons.error_outline)])
+                ? ListView(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.cloud_off, color: Colors.white70, size: 48),
+                            const SizedBox(height: 12),
+                            Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Tải lại')),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                     children: [
